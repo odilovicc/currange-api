@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "banks" ALTER COLUMN "code" DROP NOT NULL,
+ALTER COLUMN "inn" DROP NOT NULL;

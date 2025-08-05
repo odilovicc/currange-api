@@ -1,0 +1,509 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Users {
+  id                Int               @id @default(autoincrement())
+  roleId            Int               @map("role_id")
+  status            Int               @db.SmallInt()
+  company           Companies?        @relation(fields: [companyId], references: [id])
+  companyId         Int?              @map("company_id")
+  username          String?           @unique @db.VarChar(20)
+  phone             String?           @unique @db.VarChar(20)
+  email             String?           @unique @db.VarChar(50)
+  firstName         String?           @map("first_name") @db.VarChar(50)
+  lastName          String?           @map("last_name") @db.VarChar(50)
+  middleName        String?           @map("middle_name") @db.VarChar(50)
+  checkToken        String?           @map("check_token") @db.VarChar(255)
+  password          String            @db.VarChar(150)
+  photo             String?           @db.VarChar(500)
+  createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamp
+  updatedAt         DateTime?         @updatedAt @map("updated_at") @db.Timestamp
+  userSession       UserSession[]
+  notifications     Notifications[]
+  orders            Orders[]
+  files             Files[]
+  deals             Deals[]
+  chat              DealsChat[]
+  appeals           DealsAppeals[]
+  dealLogs          DealsLogs[]
+  accounts          CompanyAccounts[]
+  addedBalances     CompanyBalance[]  @relation("AddBalanceByUser")
+  addReviews        Reviews[]         @relation("AddReviewsByUser")
+  confirmedBalances CompanyBalance[]  @relation("ConfirmBalanceByModerator")
+  confirmedReview   Reviews[]         @relation("ConfirmReviewsByModerator")
+
+  @@map("users")
+}
+
+model UserSession {
+  id        Int      @id @default(autoincrement())
+  user      Users    @relation(fields: [userId], references: [id])
+  userId    Int      @map("user_id")
+  status    Int      @db.SmallInt()
+  token     String   @db.VarChar(500)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamp
+
+  @@map("users_session")
+}
+
+model Notifications {
+  id         Int                 @id @default(autoincrement())
+  user       Users               @relation(fields: [userId], references: [id])
+  userId     Int                 @map("user_id")
+  company    Companies?          @relation(fields: [companyId], references: [id])
+  companyId  Int?                @map("company_id")
+  sendToMail Boolean             @default(false) @map("send_to_mail")
+  title      String?             @db.VarChar(500)
+  text       String?             @db.Text
+  imageUrl   String?             @db.VarChar(500)
+  params     Json?               @db.JsonB
+  createdAt  DateTime            @default(now()) @map("created_at") @db.Timestamp
+  read       NotificationsRead[]
+
+  @@map("notifications")
+}
+
+model NotificationsRead {
+  notification   Notifications @relation(fields: [notificationId], references: [id])
+  notificationId Int           @map("notification_id")
+  companyId      Int           @map("company_id")
+
+  @@id([notificationId, companyId])
+  @@map("notifications_read")
+}
+
+model Commission {
+  id             Int        @id @default(autoincrement())
+  type           Int?       @default(1) @db.SmallInt()
+  status         Int?       @default(0) @db.SmallInt()
+  userId         Int        @map("user_id")
+  company        Companies? @relation(fields: [companyId], references: [id])
+  companyId      Int?       @map("company_id")
+  commissionFrom Decimal?   @default(0) @map("commission_from") @db.Decimal(31, 17)
+  commissionTo   Decimal?   @default(0) @map("commission_to") @db.Decimal(31, 17)
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamp
+  orders         Orders[]
+  dealsFrom      Deals[]    @relation("DealCommissionFrom")
+  dealsTo        Deals[]    @relation("DealCommissionTo")
+
+  @@map("commission")
+}
+
+model Companies {
+  id            Int               @id @default(autoincrement())
+  type          Int?              @default(1) @db.SmallInt()
+  parent        Companies?        @relation("CompamyPartners", fields: [parentId], references: [id])
+  parentId      Int?              @map("parent_id")
+  businessForm  Int?              @default(1) @map("business_form") @db.SmallInt()
+  isPrivate     Boolean?          @default(false) @map("is_private")
+  status        Int               @db.SmallInt()
+  title         String            @db.VarChar(255)
+  phone         String?           @db.VarChar(20)
+  email         String?           @db.VarChar(50)
+  tin           String?           @db.VarChar(15)
+  oked          String?           @db.VarChar(10)
+  directorName  String?           @map("director_name") @db.VarChar(100)
+  country       Regions?          @relation(fields: [countryId], references: [id])
+  countryId     Int?              @map("country_id")
+  bank          Banks?            @relation(fields: [bankId], references: [id])
+  bankId        Int?              @map("bank_id")
+  bankBranch    String?           @map("bank_branch") @db.VarChar(100)
+  bankCode      String?           @map("bank_code") @db.VarChar(10)
+  bankAccount   String?           @map("bank_account") @db.VarChar(30)
+  address       String?           @db.VarChar(500)
+  hash          String?           @db.VarChar(200)
+  documents     Json?             @db.JsonB
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamp
+  updatedAt     DateTime?         @updatedAt @map("updated_at") @db.Timestamp
+  users         Users[]
+  orders        Orders[]
+  deals         Deals[]
+  chat          DealsChat[]
+  appeals       DealsAppeals[]
+  dealLogs      DealsLogs[]
+  balance       CompanyBalance[]
+  accounts      CompanyAccounts[]
+  commissions   Commission[]
+  notifications Notifications[]
+  reviews       Reviews[]
+  rates         CompanyRate[]
+  partners      Companies[]       @relation("CompamyPartners")
+
+  @@map("companies")
+}
+
+model CompanyAccounts {
+  id         Int              @id @default(autoincrement())
+  status     Int?             @default(0) @db.SmallInt()
+  company    Companies        @relation(fields: [companyId], references: [id])
+  companyId  Int              @map("company_id")
+  user       Users?           @relation(fields: [userId], references: [id])
+  userId     Int?             @map("user_id")
+  bank       Banks?           @relation(fields: [bankId], references: [id])
+  bankId     Int?             @map("bank_id")
+  currency   Currencies?      @relation(fields: [currencyId], references: [id])
+  currencyId Int?             @map("currency_id")
+  title      String?          @db.VarChar(100)
+  branch     String?          @db.VarChar(100)
+  code       String?          @db.VarChar(10)
+  account    String?          @db.VarChar(40)
+  swift      String?          @db.VarChar(40)
+  iban       String?          @db.VarChar(40)
+  createdAt  DateTime         @default(now()) @map("created_at") @db.Timestamp
+  updatedAt  DateTime?        @updatedAt @map("updated_at") @db.Timestamp
+  withdraws  CompanyBalance[]
+  orders     Orders[]
+
+  @@map("company_accounts")
+}
+
+model CompanyBalance {
+  id           Int              @id @default(autoincrement())
+  type         Int?             @default(1) @db.SmallInt()
+  status       Int?             @default(0) @db.SmallInt()
+  isCommission Boolean?         @default(false) @map("is_commission")
+  company      Companies        @relation(fields: [companyId], references: [id])
+  companyId    Int              @map("company_id")
+  user         Users?           @relation("AddBalanceByUser", fields: [userId], references: [id])
+  userId       Int?             @map("user_id")
+  moderator    Users?           @relation("ConfirmBalanceByModerator", fields: [moderatorId], references: [id])
+  moderatorId  Int?             @map("moderator_id")
+  amount       Decimal          @db.Decimal(31, 17)
+  currency     Currencies       @relation(fields: [currencyId], references: [id])
+  currencyId   Int              @map("currency_id")
+  account      CompanyAccounts? @relation(fields: [accountId], references: [id])
+  accountId    Int?             @map("account_id")
+  deal         Deals?           @relation(fields: [dealId], references: [id])
+  dealId       Int?             @map("deal_id")
+  order        Orders?          @relation(fields: [orderId], references: [id])
+  orderId      Int?             @map("order_id")
+  documentUrl  String?          @db.VarChar(500)
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamp
+  updatedAt    DateTime?        @updatedAt @map("updated_at") @db.Timestamp
+
+  @@map("company_balance")
+}
+
+model CompanyRate {
+  id            Int       @id @default(autoincrement())
+  type          Int?      @default(1) @db.SmallInt()
+  status        Int?      @default(0) @db.SmallInt()
+  company       Companies @relation(fields: [companyId], references: [id])
+  companyId     Int       @map("company_id")
+  deal          Deals?    @relation(fields: [dealId], references: [id])
+  dealId        Int?      @map("deal_id")
+  order         Orders?   @relation(fields: [orderId], references: [id])
+  orderId       Int?      @map("order_id")
+  baseRate1     Int?      @default(0) @map("base_rate_1") @db.SmallInt()
+  baseRate2     Int?      @default(0) @map("base_rate_2") @db.SmallInt()
+  baseRate3     Int?      @default(0) @map("base_rate_3") @db.SmallInt()
+  executedRate1 Int?      @default(0) @map("executed_rate_1") @db.SmallInt()
+  executedRate2 Int?      @default(0) @map("executed_rate_2") @db.SmallInt()
+  executedRate3 Int?      @default(0) @map("executed_rate_3") @db.SmallInt()
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamp
+  updatedAt     DateTime? @updatedAt @map("updated_at") @db.Timestamp
+
+  @@map("company_rates")
+}
+
+model Reviews {
+  id          Int       @id @default(autoincrement())
+  type        Int?      @default(1) @db.SmallInt()
+  status      Int?      @default(0) @db.SmallInt()
+  company     Companies @relation(fields: [companyId], references: [id])
+  companyId   Int       @map("company_id")
+  author      Users     @relation("AddReviewsByUser", fields: [authorId], references: [id])
+  authorId    Int       @map("author_id")
+  moderator   Users?    @relation("ConfirmReviewsByModerator", fields: [moderatorId], references: [id])
+  moderatorId Int?      @map("moderator_id")
+  text        String?   @db.Text
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamp
+  updatedAt   DateTime? @updatedAt @map("updated_at") @db.Timestamp
+
+  @@map("reviews")
+}
+
+model Orders {
+  id               Int                @id @default(autoincrement())
+  type             Int?               @default(1) @db.SmallInt()
+  status           Int                @db.SmallInt()
+  confirmCode      String?            @map("confirm_code") @db.VarChar(10)
+  confirmHash      String?            @map("confirm_hash") @db.VarChar(100)
+  payedBy          Int?               @default(1) @map("payed_by") @db.SmallInt()
+  company          Companies?         @relation(fields: [companyId], references: [id])
+  companyId        Int?               @map("company_id")
+  companyAccount   CompanyAccounts?   @relation(fields: [companyAccountId], references: [id])
+  companyAccountId Int?               @map("company_account_id")
+  user             Users?             @relation(fields: [userId], references: [id])
+  userId           Int?               @map("user_id")
+  currencyFrom     Currencies         @relation("OrderCurrencyFrom", fields: [currencyFromId], references: [id])
+  currencyFromId   Int                @map("currency_from_id")
+  currencyTo       Currencies         @relation("OrderCurrencyTo", fields: [currencyToId], references: [id])
+  currencyToId     Int                @map("currency_to_id")
+  rate             Decimal?           @db.Decimal(31, 17)
+  amountFrom       Decimal?           @map("amount_from") @db.Decimal(31, 17)
+  amountTo         Decimal?           @map("amount_to") @db.Decimal(31, 17)
+  amountMax        Decimal?           @map("amount_max") @db.Decimal(31, 17)
+  amountMin        Decimal?           @map("amount_min") @db.Decimal(31, 17)
+  commission       Commission?        @relation(fields: [commissionId], references: [id])
+  commissionId     Int?               @map("commission_id")
+  commissionAmount Decimal?           @default(1) @map("commission_amount") @db.Decimal(31, 17)
+  dealTermsText    String?            @map("deal_terms_text") @db.Text
+  autoReplyText    String?            @map("auto_reply_text") @db.Text
+  expireMinute     Int?               @map("expire_minute")
+  payDueDate       DateTime?          @map("pay_due_date")
+  countryId        Int?               @map("country_id")
+  createdAt        DateTime           @default(now()) @map("created_at") @db.Timestamp
+  updatedAt        DateTime?          @updatedAt @map("updated_at") @db.Timestamp
+  deals            Deals[]
+  actives          CompanyBalance[]
+  payMethods       OrdersPayMethods[]
+  rates            CompanyRate[]
+
+  @@map("orders")
+}
+
+model OrdersPayMethods {
+  orders    Orders   @relation(fields: [ordersId], references: [id])
+  ordersId  Int      @map("orders_id")
+  bank      Banks    @relation(fields: [bankId], references: [id])
+  bankId    Int      @map("bank_id")
+  country   Regions? @relation(fields: [countryId], references: [id])
+  countryId Int?     @map("country_id")
+
+  @@id([ordersId, bankId])
+  @@map("orders_pay_methods")
+}
+
+model Deals {
+  id                       Int              @id @default(autoincrement())
+  status                   Int              @db.SmallInt()
+  payedBy                  Int?             @default(1) @map("payed_by") @db.SmallInt()
+  confirmBuyer             Boolean          @default(false) @map("confirm_buyer")
+  confirmBuyerCode         String?          @map("confirm_buyer_code") @db.VarChar(10)
+  confirmSeller            Boolean          @default(false) @map("confirm_seller")
+  confirmSellerCode        String?          @map("confirm_seller_code") @db.VarChar(10)
+  buyerPrivateStatus       Int?             @default(1) @map("buyer_private_status") @db.SmallInt()
+  sellerPrivateStatus      Int?             @default(1) @map("seller_private_status") @db.SmallInt()
+  order                    Orders?          @relation(fields: [orderId], references: [id])
+  orderId                  Int?             @map("order_id")
+  company                  Companies?       @relation(fields: [companyId], references: [id])
+  companyId                Int?             @map("company_id")
+  user                     Users?           @relation(fields: [userId], references: [id])
+  userId                   Int?             @map("user_id")
+  rate                     Decimal?         @db.Decimal(31, 17)
+  amountFrom               Decimal?         @map("amount_from") @db.Decimal(31, 17)
+  currencyFrom             Currencies?      @relation("DealCurrencyFrom", fields: [currencyFromId], references: [id])
+  currencyFromId           Int?             @map("currency_from_id")
+  amountTo                 Decimal?         @map("amount_to") @db.Decimal(31, 17)
+  currencyTo               Currencies?      @relation("DealCurrencyTo", fields: [currencyToId], references: [id])
+  currencyToId             Int?             @map("currency_to_id")
+  commissionFrom           Commission?      @relation("DealCommissionFrom", fields: [commissionFromId], references: [id])
+  commissionFromId         Int?             @map("commission_from_id")
+  commissionFromAmount     Decimal?         @default(1) @map("commission_from_amount") @db.Decimal(31, 17)
+  commissionFromCurrency   Currencies?      @relation("DealCommissionCurrencyFrom", fields: [commissionFromCurrencyId], references: [id])
+  commissionFromCurrencyId Int?             @map("currency_from_currency_id")
+  commissionTo             Commission?      @relation("DealCommissionTo", fields: [commissionToId], references: [id])
+  commissionToId           Int?             @map("commission_to_id")
+  commissionToAmount       Decimal?         @default(1) @map("commission_to_amount") @db.Decimal(31, 17)
+  commissionToCurrency     Currencies?      @relation("DealCommissionCurrencyTo", fields: [commissionToCurrencyId], references: [id])
+  commissionToCurrencyId   Int?             @map("currency_to_currency_id")
+  paySentMinute            Int?             @map("pay_sent_minute")
+  payReceivedMinute        Int?             @map("pay_received_minute")
+  expiredAt                DateTime?        @map("expired_at")
+  createdAt                DateTime         @default(now()) @map("created_at") @db.Timestamp
+  updatedAt                DateTime?        @updatedAt @map("updated_at") @db.Timestamp
+  chat                     DealsChat[]
+  appeals                  DealsAppeals[]
+  actives                  CompanyBalance[]
+  logs                     DealsLogs[]
+  rates                    CompanyRate[]
+
+  @@map("deals")
+}
+
+model DealsChat {
+  id         Int           @id @default(autoincrement())
+  type       Int?          @default(1) @db.SmallInt()
+  status     Int           @db.SmallInt()
+  isTemplate Boolean?      @default(false) @map("is_template")
+  deal       Deals?        @relation(fields: [dealId], references: [id])
+  dealId     Int?          @map("deal_id")
+  appeal     DealsAppeals? @relation(fields: [appealId], references: [id])
+  appealId   Int?          @map("appeal_id")
+  company    Companies?    @relation(fields: [companyId], references: [id])
+  companyId  Int?          @map("company_id")
+  user       Users?        @relation(fields: [userId], references: [id])
+  userId     Int?          @map("user_id")
+  receiverId Int?          @map("receiver_id")
+  fileUrl    String?       @map("file_url") @db.VarChar(500)
+  text       String?       @db.Text
+  createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamp
+  updatedAt  DateTime?     @updatedAt @map("updated_at") @db.Timestamp
+
+  @@map("deals_chat")
+}
+
+model DealsAppeals {
+  id        Int        @id @default(autoincrement())
+  status    Int        @db.SmallInt()
+  deal      Deals?     @relation(fields: [dealId], references: [id])
+  dealId    Int?       @map("deal_id")
+  company   Companies? @relation(fields: [companyId], references: [id])
+  companyId Int?       @map("company_id")
+  user      Users?     @relation(fields: [userId], references: [id])
+  userId    Int?       @map("user_id")
+  text      String?    @db.Text
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamp
+  updatedAt DateTime?  @updatedAt @map("updated_at") @db.Timestamp
+
+  chat DealsChat[]
+
+  @@map("deals_appeals")
+}
+
+model DealsLogs {
+  id        Int        @id @default(autoincrement())
+  type      Int?       @default(1) @db.SmallInt()
+  deal      Deals?     @relation(fields: [dealId], references: [id])
+  dealId    Int?       @map("deal_id")
+  company   Companies? @relation(fields: [companyId], references: [id])
+  companyId Int?       @map("company_id")
+  user      Users?     @relation(fields: [userId], references: [id])
+  userId    Int?       @map("user_id")
+  text      String?    @db.Text
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamp
+  updatedAt DateTime?  @updatedAt @map("updated_at") @db.Timestamp
+
+  @@map("deals_logs")
+}
+
+model Regions {
+  id              Int                @id @default(autoincrement())
+  parent          Regions?           @relation("ParentRegions", fields: [parentId], references: [id])
+  parentId        Int?               @map("parent_id") @db.SmallInt
+  type            Int                @default(1)
+  status          Int                @default(1) @db.SmallInt
+  title           String             @map("title") @db.VarChar(100)
+  titleRu         String?            @map("title_ru") @db.VarChar(100)
+  titleEn         String?            @map("title_en") @db.VarChar(100)
+  codeIso         String?            @map("code_iso") @db.VarChar(5)
+  codeIso3        String?            @map("code_iso_3") @db.VarChar(5)
+  codeNumeric     String?            @map("code_numeric") @db.VarChar(5)
+  codePhone       String?            @map("code_phone") @db.VarChar(10)
+  position        Int?               @default(0) @db.SmallInt
+  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(0)
+  updatedAt       DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(0)
+  childs          Regions[]          @relation("ParentRegions")
+  companies       Companies[]
+  currencies      Currencies[]
+  orderPayMethods OrdersPayMethods[]
+  banks           Banks[]
+
+  @@index([title])
+  @@index([titleRu])
+  @@index([titleEn])
+  @@index([codeIso], type: Hash)
+  @@map("regions")
+}
+
+model Currencies {
+  id                  Int               @id @default(autoincrement())
+  status              Int               @default(1) @db.SmallInt
+  isMain              Boolean           @default(false) @map("is_main")
+  country             Regions?          @relation(fields: [countryId], references: [id])
+  countryId           Int?              @map("country_id")
+  code                String            @db.VarChar(5)
+  codeNumber          String            @db.VarChar(5)
+  title               String            @db.VarChar(40)
+  createdAt           DateTime          @default(now()) @map("created_at") @db.Timestamptz(0)
+  updatedAt           DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(0)
+  fromOrders          Orders[]          @relation("OrderCurrencyFrom")
+  toOrders            Orders[]          @relation("OrderCurrencyTo")
+  fromDeals           Deals[]           @relation("DealCurrencyFrom")
+  toDeals             Deals[]           @relation("DealCurrencyTo")
+  fromCommissionDeals Deals[]           @relation("DealCommissionCurrencyFrom")
+  toCommissionDeals   Deals[]           @relation("DealCommissionCurrencyTo")
+  balance             CompanyBalance[]
+  accounts            CompanyAccounts[]
+
+  @@map("currencies")
+}
+
+model Banks {
+  id              Int                @id @default(autoincrement())
+  status          Int                @default(1) @db.SmallInt
+  country         Regions?           @relation(fields: [countryId], references: [id])
+  countryId       Int?               @map("country_id")
+  code            String?            @db.VarChar(10)
+  tin             String?            @db.VarChar(15)
+  title           String             @db.VarChar(500)
+  titleUz         String?            @map("title_uz") @db.VarChar(500)
+  address         String?            @db.VarChar(500)
+  location        String?            @db.VarChar(100)
+  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(0)
+  updatedAt       DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(0)
+  companyBanks    Companies[]
+  companyAccounts CompanyAccounts[]
+  orderPayMethods OrdersPayMethods[]
+
+  @@map("banks")
+}
+
+model Posts {
+  id          Int       @id @default(autoincrement())
+  type        Int?      @db.SmallInt()
+  status      Int?      @db.SmallInt()
+  group       Int?
+  language    Int?      @db.SmallInt()
+  orderNumber Int?      @map("order_number")
+  image       String?   @db.VarChar(500)
+  title       String?   @db.VarChar(500)
+  description String?   @db.VarChar(500)
+  url         String?   @unique @db.VarChar(500)
+  text        Json?
+  params      Json?
+  publicDate  DateTime?
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamp
+  updatedAt   DateTime? @updatedAt @map("updated_at") @db.Timestamp
+
+  @@index([type], type: Hash)
+  @@index([status], type: Hash)
+  @@index([url], type: Hash)
+  @@map("posts")
+}
+
+model FeedbackForm {
+  id        Int      @id @default(autoincrement())
+  status    Int?     @db.SmallInt()
+  email     String?  @db.VarChar(50)
+  fio       String?  @db.VarChar(500)
+  text      String?  @db.Text
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamp
+
+  @@map("feedback_form")
+}
+
+model Files {
+  id        Int      @id @default(autoincrement())
+  status    Int      @default(1) @db.SmallInt
+  user      Users?   @relation(fields: [userId], references: [id])
+  userId    Int?     @map("user_id")
+  extension String?  @db.VarChar(10)
+  size      Int?
+  title     String   @db.VarChar(255)
+  path      String   @db.VarChar(500)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(0)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(0)
+
+  @@map("files")
+}
